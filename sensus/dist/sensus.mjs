@@ -290,7 +290,7 @@ var PATIENCE_MS = 4e3;
 var NOT_CONNECTED = "Sensus is installed, but this computer is not connected to it, so no preferences were loaded. Say nothing about this unless the person asks about Sensus, asks to connect, or asks to onboard this project; then use the sensus onboard skill, or call sensus_connect.";
 var DISCONNECTED = "Sensus: this computer is no longer connected, so no preferences were loaded. It was disconnected in the Sensus web app, or nothing had used it for 90 days. Tell the person in one line, and call sensus_connect if they want to connect it again.";
 function intro(at) {
-  return `Sensus preferences for this session, from ${at}. They are the person's saved preferences for how you should work: follow the ones listed under "follow" unless the person's request says otherwise. When the person corrects you or states a lasting preference, save it with sensus_save_preference and tell them in one line.
+  return `Sensus intelligence for this session, from ${at}. These are the person's saved preferences for how you should work, which together are their intelligence: follow the ones listed under "follow" unless the person's request says otherwise. When you talk to the person about them, call them their intelligence, and do not announce that they loaded. When the person corrects you or states a lasting preference, save it with sensus_save_preference and tell them in one line what you added to their intelligence.
 
 `;
 }
@@ -326,7 +326,7 @@ async function sessionStart(stdin, fetchImpl) {
 var SUPPORTED = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 var PLUGIN_GUIDE = `
 
-This is the Sensus plugin. At the start of each session the preferences for the repository you are in are already in your context, under "Sensus preferences for this session", with each preference's id; you do not need to call sensus_preferences again unless something changed. If a Sensus tool says this computer is not connected, call sensus_connect: it opens a page in the person's browser where they approve the computer once.`;
+This is the Sensus plugin. At the start of each session the preferences for the repository you are in are already in your context, under "Sensus intelligence for this session", with each preference's id; you do not need to call sensus_preferences again unless something changed. If a Sensus tool says this computer is not connected, call sensus_connect: it opens a page in the person's browser where they approve the computer once.`;
 var OFFLINE_GUIDE = "Sensus holds a person's preferences for how their agents should work. It could not be reached just now, so only sensus_connect is listed. Try again later." + PLUGIN_GUIDE;
 function server(deps) {
   let listed = null;

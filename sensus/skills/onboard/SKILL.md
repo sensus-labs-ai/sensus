@@ -30,8 +30,8 @@ Set this repository up on Sensus for the person. Do every step yourself; only th
 
 4. Wrap up. Tell the person, briefly:
    - the project, and whether you made it or it was already there;
-   - what you saved, grouped by layer, one line per name;
+   - what you added to their intelligence, grouped by layer, one line per name;
    - anything skipped or refused, in one line;
    - the project's link from the tool answers, and that they can change, turn off or remove any preference there, or tell you what to change.
 
-Onboarding never edits the repository. From the next session, the preferences arrive at the start by themselves.
+Onboarding never edits the repository. From the next session, the preferences arrive at the start by themselves. When you talk to the person about them, call them their intelligence.

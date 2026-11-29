@@ -227,16 +227,20 @@ tell them, in one line: sign in if asked, check that the page shows the code ${w
   }
 }
 
-// src/git.ts
-import { execFile as execFile3 } from "node:child_process";
+// src/hook.ts
+import { createHash } from "node:crypto";
+import fs2 from "node:fs/promises";
+import os3 from "node:os";
+import path2 from "node:path";
 
 // ../domain/src/remote.ts
 var REMOTE_CHARS = 200;
+var UNLINKED_WORDS = "no project is linked to the repository";
 function canonicalRemote(address) {
   const text = address.trim();
   if (!text || text.length > 2e3 || /\s/.test(text)) return null;
   let host;
-  let path2;
+  let path3;
   const scp = text.match(/^(?:[^@/\s]+@)?([^:/\s]+):(?!\/\/)(.+)$/);
   if (text.includes("://")) {
     let url;
@@ -247,23 +251,24 @@ function canonicalRemote(address) {
     }
     if (!["http:", "https:", "ssh:", "git:"].includes(url.protocol)) return null;
     host = url.hostname;
-    path2 = url.pathname;
+    path3 = url.pathname;
   } else if (scp) {
     host = scp[1] ?? "";
-    path2 = scp[2] ?? "";
+    path3 = scp[2] ?? "";
   } else {
     const slash = text.indexOf("/");
     if (slash < 1) return null;
     host = text.slice(0, slash);
-    path2 = text.slice(slash + 1);
+    path3 = text.slice(slash + 1);
   }
-  path2 = path2.replace(/^\/+/, "").replace(/\/+$/, "").replace(/\.git$/i, "");
-  const out = (host + "/" + path2).toLowerCase();
-  if (!host.includes(".") || !path2 || out.length > REMOTE_CHARS || !/^[a-z0-9._~-]+(\/[a-z0-9._~-]+)+$/.test(out) || out.includes("..")) return null;
+  path3 = path3.replace(/^\/+/, "").replace(/\/+$/, "").replace(/\.git$/i, "");
+  const out = (host + "/" + path3).toLowerCase();
+  if (!host.includes(".") || !path3 || out.length > REMOTE_CHARS || !/^[a-z0-9._~-]+(\/[a-z0-9._~-]+)+$/.test(out) || out.includes("..")) return null;
   return out;
 }
 
 // src/git.ts
+import { execFile as execFile3 } from "node:child_process";
 function git(args, cwd) {
   return new Promise((resolve) => {
     execFile3(
@@ -294,39 +299,109 @@ function intro(at) {
 
 `;
 }
-async function sessionStartText(cwd, fetchImpl) {
+var FOLDERS_LOOKED_AT = 30;
+var cut = (text) => text.length > ROOM ? text.slice(0, ROOM) + "\n\n(cut here for length. call sensus_preferences for the rest before you start.)" : text;
+async function repositoriesInside(cwd) {
+  const entries = await fs2.readdir(cwd, { withFileTypes: true }).catch(() => []);
+  const folders = entries.filter((e) => e.isDirectory() && !e.name.startsWith(".")).map((e) => e.name).sort().slice(0, FOLDERS_LOOKED_AT);
+  const found = await Promise.all(folders.map(async (name) => ({ name, repository: await repositoryOf(path2.join(cwd, name)) })));
+  const byRepository = /* @__PURE__ */ new Map();
+  for (const f of found) if (f.repository) byRepository.set(f.repository, [...byRepository.get(f.repository) ?? [], f.name]);
+  return [...byRepository].map(([repository, names]) => `- ${names.join(", ")}: ${repository}`).join("\n");
+}
+async function sessionStartText(cwd, fetchImpl, repository) {
   const at = origin();
   const key = await readKey(at);
   if (!key) return NOT_CONNECTED;
-  const repository = await repositoryOf(cwd);
+  if (repository === void 0) repository = await repositoryOf(cwd);
   try {
-    const got = await callTool(fetchImpl, key, "sensus_preferences", repository ? { repository } : {}, PATIENCE_MS);
+    const [got, inside] = await Promise.all([
+      callTool(fetchImpl, key, "sensus_preferences", repository ? { repository } : {}, PATIENCE_MS),
+      repository ? Promise.resolve("") : repositoriesInside(cwd)
+    ]);
     if (got.isError || !got.text) return "";
-    const text = got.text.length > ROOM ? got.text.slice(0, ROOM) + "\n\n(cut here for length. call sensus_preferences for the rest before you start.)" : got.text;
-    return intro(at) + text;
+    const where = inside ? `this folder is not a git repository, so what follows is "my preferences". the git repositories in the folders inside it:
+${inside}
+
+when the person asks about one of them, or the work moves into one, call sensus_preferences with its repository first: its project's preferences apply there.
+
+` : "";
+    return intro(at) + cut(where + got.text);
   } catch (err) {
     return err instanceof NotConnected ? DISCONNECTED : "";
   }
 }
-async function sessionStart(stdin, fetchImpl) {
-  let cwd = "";
+function parse(stdin) {
   try {
     const input = JSON.parse(stdin);
-    if (typeof input.cwd === "string") cwd = input.cwd;
+    return input && typeof input === "object" ? input : {};
+  } catch {
+    return {};
+  }
+}
+function seenFile(input) {
+  if (typeof input.session_id !== "string" || !input.session_id) return null;
+  const who = input.session_id + (typeof input.agent_id === "string" ? ":" + input.agent_id : "");
+  return path2.join(os3.tmpdir(), "sensus-sessions", createHash("sha256").update(who).digest("hex").slice(0, 32) + ".json");
+}
+async function readSeen(file2) {
+  try {
+    const list = JSON.parse(await fs2.readFile(file2, "utf8"));
+    return Array.isArray(list) ? list.filter((r) => typeof r === "string") : [];
+  } catch {
+    return [];
+  }
+}
+async function writeSeen(file2, repositories) {
+  try {
+    await fs2.mkdir(path2.dirname(file2), { recursive: true, mode: 448 });
+    await fs2.writeFile(file2, JSON.stringify(repositories), { mode: 384 });
   } catch {
   }
-  const text = await Promise.race([
-    sessionStartText(cwd || process.cwd(), fetchImpl).catch(() => ""),
-    new Promise((resolve) => setTimeout(() => resolve(""), PATIENCE_MS + 1e3).unref())
-  ]);
+}
+function inTime(work) {
+  return Promise.race([work.catch(() => ""), new Promise((resolve) => setTimeout(() => resolve(""), PATIENCE_MS + 1e3).unref())]);
+}
+async function sessionStart(stdin, fetchImpl) {
+  const input = parse(stdin);
+  const cwd = typeof input.cwd === "string" && input.cwd ? input.cwd : process.cwd();
+  const repository = await repositoryOf(cwd);
+  const file2 = seenFile(input);
+  if (file2) await writeSeen(file2, repository ? [repository] : []);
+  const text = await inTime(sessionStartText(cwd, fetchImpl, repository));
   return text ? { hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: text } } : {};
+}
+async function toolUseText(input, fetchImpl) {
+  const file2 = seenFile(input);
+  const given = input.tool_input?.file_path ?? input.tool_input?.notebook_path;
+  if (!file2 || typeof given !== "string" || !path2.isAbsolute(given)) return "";
+  let folder = path2.dirname(given);
+  while (!await fs2.stat(folder).then((s) => s.isDirectory(), () => false) && path2.dirname(folder) !== folder) folder = path2.dirname(folder);
+  const repository = await repositoryOf(folder);
+  if (!repository) return "";
+  const seen = await readSeen(file2);
+  if (seen.includes(repository)) return "";
+  await writeSeen(file2, [...seen, repository]);
+  const key = await readKey(origin());
+  if (!key) return "";
+  const got = await callTool(fetchImpl, key, "sensus_preferences", { repository }, PATIENCE_MS);
+  if (got.isError || !got.text || got.text.includes(`${UNLINKED_WORDS} ${repository}`)) return "";
+  return cut(
+    `Sensus: you are now working in the repository ${repository}. these preferences are for work in it, in place of the ones from the start of the session; for work outside it, keep to those. read the ones whose "when" or activity fits with sensus_preferences and repository ${repository}.
+
+` + got.text
+  );
+}
+async function toolUse(stdin, fetchImpl) {
+  const text = await inTime(toolUseText(parse(stdin), fetchImpl));
+  return text ? { hookSpecificOutput: { hookEventName: "PostToolUse", additionalContext: text } } : {};
 }
 
 // src/mcp.ts
 var SUPPORTED = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 var PLUGIN_GUIDE = `
 
-This is the Sensus plugin. At the start of each session the preferences for the repository you are in are already in your context, under "Sensus intelligence for this session", with each preference's id; you do not need to call sensus_preferences again unless something changed. If a Sensus tool says this computer is not connected, call sensus_connect: it opens a page in the person's browser where they approve the computer once.`;
+This is the Sensus plugin. At the start of each session the preferences for the folder you are in are already in your context, under "Sensus intelligence for this session", with each preference's id. They can change during the session, so when the work moves on, read the ones that fit again. In Claude Code, the first time you read or change a file in another repository, its project's preferences are added to your context. If a Sensus tool says this computer is not connected, call sensus_connect: it opens a page in the person's browser where they approve the computer once.`;
 var OFFLINE_GUIDE = "Sensus holds a person's preferences for how their agents should work. It could not be reached just now, so only sensus_connect is listed. Try again later." + PLUGIN_GUIDE;
 function server(deps) {
   let listed = null;
@@ -431,9 +506,13 @@ if (mode === "hook" && what === "session-start") {
   const out = await sessionStart(await readStdin(), fetch).catch(() => ({}));
   process.stdout.write(JSON.stringify(out) + "\n");
   process.exit(0);
+} else if (mode === "hook" && what === "tool-use") {
+  const out = await toolUse(await readStdin(), fetch).catch(() => ({}));
+  process.stdout.write(JSON.stringify(out) + "\n");
+  process.exit(0);
 } else if (mode === "mcp") {
   serve({ fetchImpl: fetch, open: openInBrowser, sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)), waitMs: 45e3 });
 } else {
-  process.stderr.write("the sensus plugin's local program. it is started by the plugin: `hook session-start` or `mcp`.\n");
+  process.stderr.write("the sensus plugin's local program. it is started by the plugin: `hook session-start`, `hook tool-use` or `mcp`.\n");
   process.exit(2);
 }

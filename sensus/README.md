@@ -38,16 +38,18 @@ A page opens in your browser. Sign in, check that it shows the code your agent t
 
 ## Everything it runs, reads and sends
 
-The plugin is one program, `dist/sensus.mjs`, built from source and not minified so it can be read. It has no dependencies and installs nothing. It is started two ways: by the session-start hook (`hooks/hooks.json`), and as a local MCP server for the length of a session (`.mcp.json`).
+The plugin is one program, `dist/sensus.mjs`, built from source and not minified so it can be read. It has no dependencies and installs nothing. It is started three ways: by the session-start hook and, in Claude Code, after each file the agent reads or changes (`hooks/hooks.json`), and as a local MCP server for the length of a session (`.mcp.json`).
 
 It runs these programs, each with a fixed list of arguments and never through a shell:
 
-- `git remote get-url origin` (and `git remote`), in the folder the session is in, to learn which repository it is.
+- `git remote get-url origin` (and `git remote`), in the folder the session is in, to learn which repository it is. When that folder is not a repository, the same in each folder just inside it. After a file is read or changed, the same in that file's folder.
 - The system's key store, to keep and read its own key: `/usr/bin/security` on macOS, `secret-tool` on Linux.
 - `/usr/sbin/scutil --get ComputerName` on macOS, to name the computer on the approve page.
 - `open`, `xdg-open` or `rundll32 url.dll,FileProtocolHandler`, once, to open the approve page in your browser when you connect.
 
-It reads and writes one thing on your computer: its own key, which Sensus issues to this computer when you approve it in the browser. The key is kept in the system's key store where there is one (the Keychain on macOS, the secret service on a Linux desktop) and otherwise in `~/.sensus/credentials.json`, readable only by you. It reads no other credential, no environment secret and no file of yours. The agent never sees the key.
+It keeps one more file per session in the system's temporary folder: the addresses of the repositories whose preferences that session already has, so it asks Sensus once per repository. It holds nothing else.
+
+It reads and writes one secret on your computer: its own key, which Sensus issues to this computer when you approve it in the browser. The key is kept in the system's key store where there is one (the Keychain on macOS, the secret service on a Linux desktop) and otherwise in `~/.sensus/credentials.json`, readable only by you. It reads no other credential, no environment secret and no file of yours. The agent never sees the key.
 
 It talks to one server, https://app.sensuslabs.ai, over HTTPS, and sends:
 

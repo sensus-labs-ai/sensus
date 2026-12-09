@@ -1,11 +1,11 @@
 {
   "name": "sensus",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "license": "MIT",
   "repository": "https://github.com/sensus-labs-ai/sensus",
   "description": "Your preferences for how agents should work, loaded at the start of every session and saved when you correct the agent.",
   "author": { "name": "Sensus Labs", "url": "https://sensuslabs.ai" },
-  "homepage": "https://app.sensuslabs.ai",
+  "homepage": "https://intel.sensuslabs.ai",
   "keywords": ["preferences", "team", "context"],
   "mcpServers": "./.codex-mcp.json",
   "hooks": "./hooks/codex.json",

@@ -1,6 +1,6 @@
 # Sensus
 
-Sensus keeps your preferences for how agents should work. When you correct an agent or state a lasting preference, it is saved, and from then on every agent you use gets it. You see, change, turn off and undo every preference in the web app at https://app.sensuslabs.ai.
+Sensus keeps your preferences for how agents should work. When you correct an agent or state a lasting preference, it is saved, and from then on every agent you use gets it. You see, change, turn off and undo every preference in the web app at https://intel.sensuslabs.ai.
 
 This is the Sensus plugin for Claude Code and Codex. It needs Node 20 or later and a Sensus account, which is free.
 
@@ -51,7 +51,7 @@ It keeps one more file per session in the system's temporary folder: the address
 
 It reads and writes one secret on your computer: its own key, which Sensus issues to this computer when you approve it in the browser. The key is kept in the system's key store where there is one (the Keychain on macOS, the secret service on a Linux desktop) and otherwise in `~/.sensus/credentials.json`, readable only by you. It reads no other credential, no environment secret and no file of yours. The agent never sees the key.
 
-It talks to one server, https://app.sensuslabs.ai, over HTTPS, and sends:
+It talks to one server, https://intel.sensuslabs.ai, over HTTPS, and sends:
 
 - the address of the repository you are in, cut down to host/owner/name, so a password inside a clone address never leaves your computer;
 - your computer's name, once, when you connect it;

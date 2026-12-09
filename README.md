@@ -1,6 +1,6 @@
 # Sensus
 
-Sensus keeps your preferences for how agents should work. When you correct an agent or state a lasting preference, it is saved, and from then on every agent you use gets it. You see, change, turn off and undo every preference in the web app at https://app.sensuslabs.ai.
+Sensus keeps your preferences for how agents should work. When you correct an agent or state a lasting preference, it is saved, and from then on every agent you use gets it. You see, change, turn off and undo every preference in the web app at https://intel.sensuslabs.ai.
 
 This repository holds the Sensus plugin for Claude Code and Codex, in the `sensus` folder. What it does, and everything it runs, reads and sends, is in [sensus/README.md](sensus/README.md).
 

@@ -3,7 +3,7 @@ import { execFile as execFile2 } from "node:child_process";
 import os2 from "node:os";
 
 // src/api.ts
-var DEFAULT_ORIGIN = "https://app.sensuslabs.ai";
+var DEFAULT_ORIGIN = "https://intel.sensuslabs.ai";
 function origin() {
   const set = process.env.SENSUS_ORIGIN;
   if (!set) return DEFAULT_ORIGIN;

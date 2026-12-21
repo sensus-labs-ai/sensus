@@ -1,5 +1,5 @@
 {
-  "description": "Loads your Sensus preferences for the repository at the start of a session, and a project's preferences the first time the session works in that project's repository. It never blocks a session.",
+  "description": "Loads your Sensus preferences and scopes at the start of a session, and tells the agent which git repository the session is working in, so it reads the scope for that work. It never blocks a session.",
   "hooks": {
     "SessionStart": [
       {

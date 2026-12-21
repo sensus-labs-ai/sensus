@@ -22,7 +22,7 @@ codex plugin add sensus@sensus-labs
 
 In Codex, run `/hooks` once in a session and trust the Sensus hook.
 
-Then start a new session in your project and say "onboard this project onto sensus".
+Then start a new session in the folder you work in and say "onboard this onto sensus".
 
 ## Licence
 

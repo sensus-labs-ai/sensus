@@ -22,19 +22,20 @@ codex plugin add sensus@sensus-labs
 
 In Codex, run `/hooks` once in a session and trust the Sensus hook. Codex does not run a plugin's hook until you have.
 
-Then start a new session in your project and say:
+Then start a new session in the folder you work in and say:
 
 ```
-onboard this project onto sensus
+onboard this onto sensus
 ```
 
-A page opens in your browser. Sign in, check that it shows the code your agent tells you, and press approve. That connects this computer once, for Claude Code and Codex and every project. Your agent then says which Sensus account the computer was connected to. Only approve a computer you asked your own agent to connect.
+A page opens in your browser. Sign in, check that it shows the code your agent tells you, and press approve. That connects this computer once, for Claude Code and Codex and every folder. Your agent then says which Sensus account the computer was connected to. Only approve a computer you asked your own agent to connect.
 
 ## What it does
 
-- At the start of every session it loads your preferences for the repository you are in, so the agent has them before your first message. It waits a few seconds at most and never holds a session up.
-- It gives the agent the Sensus tools: read preferences, save a correction, turn one off, remove one, and make or archive a project. On a project with other people it can also read who is on it, suggest what it learned to the project's owner, and for an owner answer what members suggested. The agent acts as you and can do what you can do in the web app, and nothing more. It asks you in the chat before turning off, removing, archiving or answering a suggestion. Two things stay yours to do in the browser: approving a computer and joining someone's project.
-- The `onboard` skill puts a repository on Sensus: it finds or makes the project, reads the repository's docs, and saves what it finds as preferences.
+- At the start of every session it loads your preferences for everywhere and the list of your scopes, so the agent has them before your first message. A scope is who or what your work is for, with a few lines saying what it covers. It waits a few seconds at most and never holds a session up.
+- It tells the agent which git repository the session is in. When what one of your scopes covers names that repository, the agent reads that scope before it starts.
+- It gives the agent the Sensus tools: read preferences, save a correction, change one, turn one off, remove one, and make, change or remove a scope or an activity. The agent acts as you and can do what you can do in the web app, and nothing more. It asks you in the chat before it removes anything.
+- The `onboard` skill puts the work in a folder on Sensus: it finds or makes the scope for it, reads the folder's docs, and saves what it finds as preferences.
 
 ## Everything it runs, reads and sends
 
@@ -47,15 +48,16 @@ It runs these programs, each with a fixed list of arguments and never through a 
 - `/usr/sbin/scutil --get ComputerName` on macOS, to name the computer on the approve page.
 - `open`, `xdg-open` or `rundll32 url.dll,FileProtocolHandler`, once, to open the approve page in your browser when you connect.
 
-It keeps one more file per session in the system's temporary folder: the addresses of the repositories whose preferences that session already has, so it asks Sensus once per repository. It holds nothing else.
+It keeps one more file per session in the system's temporary folder: the addresses of the repositories that session was already told about, so it says each one once. It holds nothing else.
 
 It reads and writes one secret on your computer: its own key, which Sensus issues to this computer when you approve it in the browser. The key is kept in the system's key store where there is one (the Keychain on macOS, the secret service on a Linux desktop) and otherwise in `~/.sensus/credentials.json`, readable only by you. It reads no other credential, no environment secret and no file of yours. The agent never sees the key.
 
 It talks to one server, https://intel.sensuslabs.ai, over HTTPS, and sends:
 
-- the address of the repository you are in, cut down to host/owner/name, so a password inside a clone address never leaves your computer;
 - your computer's name, once, when you connect it;
 - the tool calls your agent makes, such as a preference it saves, with the key.
+
+The address of the repository you are in is read on your computer, cut down to host/owner/name, and put in the session's own text for your agent. The plugin does not send it to Sensus. Your agent may write it into what a scope covers when it makes a scope for that work, as the `onboard` skill does, and you can read and change that text in the web app.
 
 It does not read your chats, your code or your files, and it does not change Claude's or Codex's settings. To cut a computer off, open "connect" in the web app and press "disconnect". A computer that nothing has used for 90 days is disconnected by itself, and connects again with one approval.
 

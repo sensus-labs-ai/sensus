@@ -184,7 +184,7 @@ async function connect(deps) {
   const key = await readKey(at);
   if (key) {
     try {
-      await callTool(deps.fetchImpl, key, "sensus_projects", {});
+      await callTool(deps.fetchImpl, key, "sensus_history", {});
       return say(`this computer is already connected to sensus at ${at}. carry on with what the person asked.`);
     } catch (err) {
       if (!(err instanceof NotConnected)) return refuse("could not reach sensus to check the connection. check the network and try again.");
@@ -233,9 +233,11 @@ import fs2 from "node:fs/promises";
 import os3 from "node:os";
 import path2 from "node:path";
 
+// src/git.ts
+import { execFile as execFile3 } from "node:child_process";
+
 // ../domain/src/remote.ts
 var REMOTE_CHARS = 200;
-var UNLINKED_WORDS = "no project is linked to the repository";
 function canonicalRemote(address) {
   const text = address.trim();
   if (!text || text.length > 2e3 || /\s/.test(text)) return null;
@@ -268,7 +270,6 @@ function canonicalRemote(address) {
 }
 
 // src/git.ts
-import { execFile as execFile3 } from "node:child_process";
 function git(args, cwd) {
   return new Promise((resolve) => {
     execFile3(
@@ -292,7 +293,7 @@ async function repositoryOf(cwd) {
 // src/hook.ts
 var ROOM = 9e3;
 var PATIENCE_MS = 4e3;
-var NOT_CONNECTED = "Sensus is installed, but this computer is not connected to it, so no preferences were loaded. Say nothing about this unless the person asks about Sensus, asks to connect, or asks to onboard this project; then use the sensus onboard skill, or call sensus_connect.";
+var NOT_CONNECTED = "Sensus is installed, but this computer is not connected to it, so no preferences were loaded. Say nothing about this unless the person asks about Sensus, asks to connect, or asks to onboard; then use the sensus onboard skill, or call sensus_connect.";
 var DISCONNECTED = "Sensus: this computer is no longer connected, so no preferences were loaded. It was disconnected in the Sensus web app, or nothing had used it for 90 days. Tell the person in one line, and call sensus_connect if they want to connect it again.";
 function intro(at) {
   return `Sensus intelligence for this session, from ${at}. These are the person's saved preferences for how you should work, which together are their intelligence: follow the ones listed under "follow" unless the person's request says otherwise. When you talk to the person about them, call them their intelligence, and do not announce that they loaded. When the person corrects you or states a lasting preference, save it with sensus_save_preference and tell them in one line what you added to their intelligence.
@@ -309,24 +310,27 @@ async function repositoriesInside(cwd) {
   for (const f of found) if (f.repository) byRepository.set(f.repository, [...byRepository.get(f.repository) ?? [], f.name]);
   return [...byRepository].map(([repository, names]) => `- ${names.join(", ")}: ${repository}`).join("\n");
 }
+function whereText(repository, inside) {
+  if (repository) return `this session is in the git repository ${repository}. if what one of the scopes below covers names it, that is the scope for this work: read it with sensus_preferences and scope before you start, without asking the person first.
+
+`;
+  if (inside) return `this folder is not a git repository. the git repositories in the folders inside it:
+${inside}
+
+when the work moves into one of them, a scope whose text names that repository is the scope for it: read it with sensus_preferences and scope first.
+
+`;
+  return "";
+}
 async function sessionStartText(cwd, fetchImpl, repository) {
   const at = origin();
   const key = await readKey(at);
   if (!key) return NOT_CONNECTED;
   if (repository === void 0) repository = await repositoryOf(cwd);
   try {
-    const [got, inside] = await Promise.all([
-      callTool(fetchImpl, key, "sensus_preferences", repository ? { repository } : {}, PATIENCE_MS),
-      repository ? Promise.resolve("") : repositoriesInside(cwd)
-    ]);
+    const [got, inside] = await Promise.all([callTool(fetchImpl, key, "sensus_preferences", {}, PATIENCE_MS), repository ? Promise.resolve("") : repositoriesInside(cwd)]);
     if (got.isError || !got.text) return "";
-    const where = inside ? `this folder is not a git repository, so what follows is "my preferences". the git repositories in the folders inside it:
-${inside}
-
-when the person asks about one of them, or the work moves into one, call sensus_preferences with its repository first: its project's preferences apply there.
-
-` : "";
-    return intro(at) + cut(where + got.text);
+    return intro(at) + cut(whereText(repository, inside) + got.text);
   } catch (err) {
     return err instanceof NotConnected ? DISCONNECTED : "";
   }
@@ -371,7 +375,7 @@ async function sessionStart(stdin, fetchImpl) {
   const text = await inTime(sessionStartText(cwd, fetchImpl, repository));
   return text ? { hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: text } } : {};
 }
-async function toolUseText(input, fetchImpl) {
+async function toolUseText(input) {
   const file2 = seenFile(input);
   const given = input.tool_input?.file_path ?? input.tool_input?.notebook_path;
   if (!file2 || typeof given !== "string" || !path2.isAbsolute(given)) return "";
@@ -382,18 +386,11 @@ async function toolUseText(input, fetchImpl) {
   const seen = await readSeen(file2);
   if (seen.includes(repository)) return "";
   await writeSeen(file2, [...seen, repository]);
-  const key = await readKey(origin());
-  if (!key) return "";
-  const got = await callTool(fetchImpl, key, "sensus_preferences", { repository }, PATIENCE_MS);
-  if (got.isError || !got.text || got.text.includes(`${UNLINKED_WORDS} ${repository}`)) return "";
-  return cut(
-    `Sensus: you are now working in the repository ${repository}. these preferences are for work in it, in place of the ones from the start of the session; for work outside it, keep to those. read the ones whose "when" or activity fits with sensus_preferences and repository ${repository}.
-
-` + got.text
-  );
+  if (!await readKey(origin())) return "";
+  return `Sensus: you are now working in the git repository ${repository}. if what one of the person's scopes covers names it, that is the scope for work in it: read it with sensus_preferences and scope before you change anything there. call sensus_preferences with no arguments if you need the list of scopes again.`;
 }
-async function toolUse(stdin, fetchImpl) {
-  const text = await inTime(toolUseText(parse(stdin), fetchImpl));
+async function toolUse(stdin) {
+  const text = await inTime(toolUseText(parse(stdin)));
   return text ? { hookSpecificOutput: { hookEventName: "PostToolUse", additionalContext: text } } : {};
 }
 
@@ -401,7 +398,7 @@ async function toolUse(stdin, fetchImpl) {
 var SUPPORTED = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 var PLUGIN_GUIDE = `
 
-This is the Sensus plugin. At the start of each session the preferences for the folder you are in are already in your context, under "Sensus intelligence for this session", with each preference's id. They can change during the session, so when the work moves on, read the ones that fit again. In Claude Code, the first time you read or change a file in another repository, its project's preferences are added to your context. If a Sensus tool says this computer is not connected, call sensus_connect: it opens a page in the person's browser where they approve the computer once.`;
+This is the Sensus plugin. At the start of each session the person's preferences for everywhere and their scopes are already in your context, under "Sensus intelligence for this session", with each preference's id, and before them the git repository the session is in. A scope whose text names that repository is the scope for the work: read it before you start, without asking first. They can change during the session, so when the work moves on, read the ones that fit again. In Claude Code, the first time you read or change a file in another repository, you are told which it is, so you can read the scope that names it. If a Sensus tool says this computer is not connected, call sensus_connect: it opens a page in the person's browser where they approve the computer once.`;
 var OFFLINE_GUIDE = "Sensus holds a person's preferences for how their agents should work. It could not be reached just now, so only sensus_connect is listed. Try again later." + PLUGIN_GUIDE;
 function server(deps) {
   let listed = null;
@@ -416,9 +413,8 @@ function server(deps) {
     if (name === CONNECT_TOOL.name) return connect(deps);
     const key = await readKey(origin());
     if (!key) return { text: "this computer is not connected to sensus yet. call sensus_connect first, then call this tool again.", isError: true };
-    const sent = typeof args.repository === "string" ? { ...args, repository: canonicalRemote(args.repository) ?? args.repository } : args;
     try {
-      return await callTool(deps.fetchImpl, key, name, sent);
+      return await callTool(deps.fetchImpl, key, name, args);
     } catch (err) {
       if (err instanceof NotConnected) {
         return { text: "this computer is no longer connected to sensus: it was disconnected in the web app, or nothing had used it for 90 days. call sensus_connect to connect it again, then call this tool again.", isError: true };
@@ -507,7 +503,7 @@ if (mode === "hook" && what === "session-start") {
   process.stdout.write(JSON.stringify(out) + "\n");
   process.exit(0);
 } else if (mode === "hook" && what === "tool-use") {
-  const out = await toolUse(await readStdin(), fetch).catch(() => ({}));
+  const out = await toolUse(await readStdin()).catch(() => ({}));
   process.stdout.write(JSON.stringify(out) + "\n");
   process.exit(0);
 } else if (mode === "mcp") {

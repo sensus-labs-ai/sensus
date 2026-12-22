@@ -236,7 +236,7 @@ import path2 from "node:path";
 // src/git.ts
 import { execFile as execFile3 } from "node:child_process";
 
-// ../domain/src/remote.ts
+// src/remote.ts
 var REMOTE_CHARS = 200;
 function canonicalRemote(address) {
   const text = address.trim();
@@ -395,6 +395,7 @@ async function toolUse(stdin) {
 }
 
 // src/mcp.ts
+var VERSION = "0.2.1";
 var SUPPORTED = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 var PLUGIN_GUIDE = `
 
@@ -437,7 +438,7 @@ function server(deps) {
         return ok({
           protocolVersion: typeof asked === "string" && SUPPORTED.includes(asked) ? asked : "2025-06-18",
           capabilities: { tools: { listChanged: false } },
-          serverInfo: { name: "sensus", version: "0.1.0" },
+          serverInfo: { name: "sensus", version: VERSION },
           instructions
         });
       }

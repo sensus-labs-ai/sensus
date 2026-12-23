@@ -2,7 +2,7 @@
 
 Sensus keeps your preferences for how agents should work. When you correct an agent or state a lasting preference, it is saved, and from then on every agent you use gets it. You see, change, turn off and undo every preference in the web app at https://intel.sensuslabs.ai.
 
-This is the Sensus plugin for Claude Code and Codex. It needs Node 20 or later and a Sensus account, which is free.
+This is the Sensus plugin for Claude Code and Codex. It needs Node 20 or later and a Sensus account, which is free for the first 14 days.
 
 ## Install
 
@@ -59,7 +59,7 @@ It talks to one server, https://intel.sensuslabs.ai, over HTTPS, and sends:
 
 The address of the repository you are in is read on your computer, cut down to host/owner/name, and put in the session's own text for your agent. The plugin does not send it to Sensus. Your agent may write it into what a scope covers when it makes a scope for that work, as the `onboard` skill does, and you can read and change that text in the web app.
 
-It does not read your chats, your code or your files, and it does not change Claude's or Codex's settings. To cut a computer off, open "connect" in the web app and press "disconnect". A computer that nothing has used for 90 days is disconnected by itself, and connects again with one approval.
+It does not read your chats, your code or your files, and it does not change Claude's or Codex's settings. To cut a computer off, open "account" in the web app and press "disconnect". A computer that nothing has used for 90 days is disconnected by itself, and connects again with one approval.
 
 Three environment variables change where it looks, for development: `SENSUS_ORIGIN` (another Sensus address; a key is only ever sent over HTTPS or to localhost), `SENSUS_HOME` (the folder for the key file) and `SENSUS_STORE=file` (use the file only).
 

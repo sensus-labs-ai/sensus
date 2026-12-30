@@ -38,7 +38,7 @@ async function callTool(fetchImpl, key, name, args, timeoutMs = 2e4) {
   const b = body;
   if (status !== 200 || !b) throw new Error("sensus answered " + status);
   if (b.error) return { text: b.error.message ?? "sensus refused the call.", isError: true };
-  return { text: b.result?.content?.map((c) => c.text ?? "").join("\n") ?? "", isError: !!b.result?.isError };
+  return { text: b.result?.content?.map((c) => c.text ?? "").join("\n") ?? "", isError: !!b.result?.isError, unpaid: b.result?._meta?.["ai.sensuslabs/unpaid"] === true };
 }
 async function startApproval(fetchImpl, name) {
   const { status, body } = await json(fetchImpl, origin() + "/api/companion/start", { method: "POST", body: JSON.stringify({ name }) }, 1e4);
@@ -330,6 +330,9 @@ async function sessionStartText(cwd, fetchImpl, repository) {
   try {
     const [got, inside] = await Promise.all([callTool(fetchImpl, key, "sensus_preferences", {}, PATIENCE_MS), repository ? Promise.resolve("") : repositoriesInside(cwd)]);
     if (got.isError || !got.text) return "";
+    if (got.unpaid) return `Sensus answered at the start of this session, from ${at}. No preferences were loaded.
+
+${got.text}`;
     return intro(at) + cut(whereText(repository, inside) + got.text);
   } catch (err) {
     return err instanceof NotConnected ? DISCONNECTED : "";
@@ -395,7 +398,7 @@ async function toolUse(stdin) {
 }
 
 // src/mcp.ts
-var VERSION = "0.2.1";
+var VERSION = "0.2.2";
 var SUPPORTED = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 var PLUGIN_GUIDE = `
 

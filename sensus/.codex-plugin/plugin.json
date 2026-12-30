@@ -1,6 +1,6 @@
 {
-  "name": "sensus",
-  "version": "0.2.2",
+  "name": "sensus-intel",
+  "version": "0.2.3",
   "license": "MIT",
   "repository": "https://github.com/sensus-labs-ai/sensus",
   "description": "Your preferences for how agents should work, loaded at the start of every session and saved when you correct the agent.",
@@ -10,7 +10,7 @@
   "mcpServers": "./.codex-mcp.json",
   "hooks": "./hooks/codex.json",
   "interface": {
-    "displayName": "Sensus",
+    "displayName": "sensus intel",
     "shortDescription": "Your preferences for how agents should work",
     "longDescription": "Sensus keeps your preferences for how agents should work. They are loaded at the start of every session, and saved when you correct the agent. You see, change, turn off and undo every preference in the Sensus web app.",
     "developerName": "Sensus Labs",

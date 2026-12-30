@@ -398,7 +398,7 @@ async function toolUse(stdin) {
 }
 
 // src/mcp.ts
-var VERSION = "0.2.2";
+var VERSION = "0.2.3";
 var SUPPORTED = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 var PLUGIN_GUIDE = `
 

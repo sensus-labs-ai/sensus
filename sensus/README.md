@@ -10,14 +10,14 @@ Claude Code:
 
 ```
 claude plugin marketplace add sensus-labs-ai/sensus
-claude plugin install sensus@sensus-labs
+claude plugin install sensus-intel@sensus-labs
 ```
 
 Codex:
 
 ```
 codex plugin marketplace add sensus-labs-ai/sensus
-codex plugin add sensus@sensus-labs
+codex plugin add sensus-intel@sensus-labs
 ```
 
 In Codex, run `/hooks` once in a session and trust the Sensus hook. Codex does not run a plugin's hook until you have.

@@ -3,7 +3,7 @@
   "interface": { "displayName": "Sensus Labs" },
   "plugins": [
     {
-      "name": "sensus",
+      "name": "sensus-intel",
       "source": { "source": "local", "path": "./sensus" },
       "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
       "category": "Developer Tools"
